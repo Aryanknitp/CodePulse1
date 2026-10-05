@@ -11,7 +11,7 @@ async function startServer() {
     // Database connect karein
     const dbConnected = await connectDatabase();
     if (dbConnected) {
-      console.log("[server] Database connected successfully.");
+      console.log("Database connected successfully.");
     }
 
     // Root route setup
@@ -21,13 +21,13 @@ async function startServer() {
 
     // Server listen start karein
     app.listen(PORT, () => {
-      console.log(`[server] API listening on port ${PORT}`);
+      console.log(`API listening on port http://localhost:${PORT}`);
     });
 
     // Scheduler start karein
     startScheduler();
   } catch (error) {
-    console.error("[server] Failed to start server:", error);
+    console.error("Failed to start server:", error);
     process.exit(1); // Server crash hone par exit karein taaki Render ko pata chale
   }
 }

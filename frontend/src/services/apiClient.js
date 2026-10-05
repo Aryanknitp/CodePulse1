@@ -1,19 +1,66 @@
 import { API_BASE_URL } from "../constants/app.js";
 
 const DEFAULT_HEADERS = { "Content-Type": "application/json" };
+const GET_CACHE_TTL = 15000;
+const responseCache = new Map();
+const pendingRequests = new Map();
+
+export function clearApiCache() {
+  responseCache.clear();
+}
 
 async function request(method, path, data, options = {}) {
+  const cacheKey = `${method}:${path}`;
+  if (method === "GET") {
+    const cached = responseCache.get(cacheKey);
+    if (cached && Date.now() - cached.createdAt < GET_CACHE_TTL) {
+      return cached.data;
+    }
+    const pending = pendingRequests.get(cacheKey);
+    if (pending) return pending;
+  }
+
+  const operation = performRequest(method, path, data, options);
+  if (method === "GET") {
+    pendingRequests.set(cacheKey, operation);
+    operation
+      .then(
+        (result) =>
+          responseCache.set(cacheKey, { createdAt: Date.now(), data: result }),
+        () => undefined,
+      )
+      .finally(() => pendingRequests.delete(cacheKey));
+  } else {
+    clearApiCache();
+  }
+  return operation;
+}
+
+async function performRequest(method, path, data, options = {}) {
   const url = `${API_BASE_URL}${path}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
   const config = {
     method,
     headers: { ...DEFAULT_HEADERS, ...options.headers },
     credentials: "include",
+    signal: controller.signal,
     ...options,
   };
   if (data !== undefined) {
     config.body = JSON.stringify(data);
   }
-  const response = await fetch(url, config);
+  let response;
+  try {
+    response = await fetch(url, config);
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("Request timed out. Please try again.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
   let body;
   try {
     body = await response.json();

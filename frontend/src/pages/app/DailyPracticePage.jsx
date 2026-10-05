@@ -123,7 +123,9 @@ export default function DailyPracticePage() {
         <div className="bg-[#111218] border border-[#1e2030] rounded-xl p-4 space-y-3">
           <div>
             <p className="text-sm font-medium text-[#e8eaf0]">
-              Gemini&apos;s plan for today
+              {aiPlan.source === "gemini"
+                ? "Gemini's plan for today"
+                : "Practice plan (temporary local pipeline)"}
             </p>
             <p className="text-sm text-[#9ca3c4] mt-1">{aiPlan.summary}</p>
           </div>

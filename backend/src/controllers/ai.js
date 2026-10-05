@@ -174,6 +174,7 @@ export const chat = asyncHandler(async (req, res) => {
   await conversation.save();
   res.json({
     response: data.response,
+    source: data.source || "unknown",
     conversationId: String(conversation._id),
   });
 });

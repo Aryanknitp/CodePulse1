@@ -17,11 +17,9 @@ export function startScheduler() {
         await syncUser(user._id, { includeProblemset: false });
         await generateDailyRecommendations(await User.findById(user._id));
       } catch (err) {
-        console.error("[scheduler] sync failed", String(user._id), err.message);
+        console.error("sync failed", String(user._id), err.message);
       }
     }
   });
-  console.log(
-    "[scheduler] background synchronization enabled (every 30 minutes)",
-  );
+  console.log("background synchronization enabled (every 30 minutes)");
 }

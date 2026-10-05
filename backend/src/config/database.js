@@ -7,23 +7,23 @@ export async function connectDatabase() {
   mongoose.set("strictQuery", true);
 
   if (isConnected) {
-    console.log("[db] Using existing MongoDB connection");
+    console.log(" Using existing MongoDB connection");
     return true; // ✅ Explicitly return true
   }
 
   mongoose.connection.on("connected", () => {
     isConnected = true;
-    console.log("[db] MongoDB connected successfully");
+    console.log("MongoDB connected successfully");
   });
 
   mongoose.connection.on("error", (err) => {
     isConnected = false;
-    console.error("[db] MongoDB connection error:", err);
+    console.error("MongoDB connection error:", err);
   });
 
   mongoose.connection.on("disconnected", () => {
     isConnected = false;
-    console.log("[db] MongoDB disconnected");
+    console.log("MongoDB disconnected");
   });
 
   try {
@@ -37,17 +37,14 @@ export async function connectDatabase() {
     isConnected = true; // ✅ Ensure status is set immediately
     return true; // ✅ Return true on successful connection
   } catch (error) {
-    console.error(
-      "[db] Critical error during initial database connection:",
-      error,
-    );
+    console.error("Critical error during initial database connection:", error);
     process.exit(1);
   }
 }
 
 export async function disconnectDatabase() {
   if (!isConnected) {
-    console.log("[db] No active connection to disconnect");
+    console.log("No active connection to disconnect");
     return;
   }
 
@@ -55,6 +52,6 @@ export async function disconnectDatabase() {
     await mongoose.disconnect();
     isConnected = false;
   } catch (error) {
-    console.error("[db] Error while disconnecting from MongoDB:", error);
+    console.error("Error while disconnecting from MongoDB:", error);
   }
 }

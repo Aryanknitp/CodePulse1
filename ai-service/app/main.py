@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI, Header, HTTPException
 from .config import AI_SERVICE_TOKEN, PORT
 from .schemas.models import ContextPayload, ChatPayload, AIContextPayload
@@ -25,6 +27,15 @@ def ready():
         raise HTTPException(status_code=503, detail="AI service token is not configured")
     return {"status": "ready", "service": "codeforces-insights-ai"}
 
+@app.get("/provider-status")
+def provider_status():
+    return {
+        "service": "codeforces-insights-ai",
+        "provider": "gemini",
+        "model": os.getenv("GEMINI_MODEL", "gemini-3.6-flash"),
+        "configured": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
+    }
+
 @app.post("/insights")
 async def insights(payload: ContextPayload, authorization: str | None = Header(default=None)):
     auth(authorization)
@@ -37,7 +48,7 @@ async def insights(payload: ContextPayload, authorization: str | None = Header(d
 async def chat_route(payload: ChatPayload, authorization: str | None = Header(default=None)):
     auth(authorization)
     try:
-        return {"response": await chat(payload.message, payload.history, payload.context, payload.focus)}
+        return await chat(payload.message, payload.history, payload.context, payload.focus)
     except Exception as error:
         raise provider_error(error) from error
 

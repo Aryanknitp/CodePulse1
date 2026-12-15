@@ -80,6 +80,8 @@ export default function VerifyCodeforcesPage() {
   };
 
   const startSync = async () => {
+    setSyncing(true);
+    setSyncError("");
     const stages = [
       "profile",
       "submissions",
@@ -89,21 +91,48 @@ export default function VerifyCodeforcesPage() {
       "recommendations",
       "ai_insights",
     ];
-    setSyncStages(stages.map((id) => ({ id, status: "pending" })));
+    setSyncStages(
+      stages.map((id, index) => ({
+        id,
+        status: index === 0 ? "running" : "pending",
+      })),
+    );
     try {
-      const data = await codeforcesApi.syncAccount();
-      console.log("correctly data", data);
-      if (data?.job?.stages) setSyncStages(data.job.stages);
+      const started = await codeforcesApi.syncAccount();
+      let job = started?.job;
+      if (!job?.id) throw new Error("The sync job could not be started.");
+      setSyncStages(job.stages);
+
+      const deadline = Date.now() + 10 * 60 * 1000;
+      while (job.status === "running") {
+        if (Date.now() >= deadline) {
+          throw new Error(
+            "The import is taking longer than expected. You can retry it from this page.",
+          );
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        const result = await codeforcesApi.getSyncJob(job.id);
+        job = result?.job;
+        if (!job) throw new Error("Could not retrieve sync progress.");
+        setSyncStages(job.stages);
+      }
+
+      if (job.status !== "complete") {
+        throw new Error(job.error || "Codeforces data import failed.");
+      }
       const refreshedUser = await refreshUser();
-      console.log("correctly data", refreshedUser);
+      if (!refreshedUser) {
+        throw new Error("Import completed, but the account could not refresh.");
+      }
       setTimeout(() => navigate(ROUTES.DASHBOARD), 1500);
     } catch (err) {
       setSyncError(
         err?.message || "Unable to fetch Codeforces data. Please try again.",
       );
-      setSyncing(false);
     }
   };
+
+  const failedStages = syncStages?.filter((stage) => stage.status === "failed");
 
   if (syncing) {
     return (
@@ -191,10 +220,27 @@ export default function VerifyCodeforcesPage() {
               );
             })}
           </div>
+          {failedStages?.length > 0 && (
+            <div className="mt-4 space-y-1" role="alert">
+              {failedStages.map((stage) => (
+                <p key={stage.id} className="text-xs text-[#ef4444]">
+                  {stage.id}: {stage.error || "This stage failed."}
+                </p>
+              ))}
+            </div>
+          )}
           {syncError && (
             <p className="mt-4 text-xs text-[#ef4444]" role="alert">
               {syncError}
             </p>
+          )}
+          {syncError && (
+            <Button
+              onClick={startSync}
+              className="mt-3 w-full"
+            >
+              Retry Data Import
+            </Button>
           )}
         </div>
       </div>

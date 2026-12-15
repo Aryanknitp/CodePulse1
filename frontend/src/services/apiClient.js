@@ -11,7 +11,8 @@ export function clearApiCache() {
 
 async function request(method, path, data, options = {}) {
   const cacheKey = `${method}:${path}`;
-  if (method === "GET") {
+  const cacheable = method === "GET" && !options.skipCache;
+  if (cacheable) {
     const cached = responseCache.get(cacheKey);
     if (cached && Date.now() - cached.createdAt < GET_CACHE_TTL) {
       return cached.data;
@@ -21,7 +22,7 @@ async function request(method, path, data, options = {}) {
   }
 
   const operation = performRequest(method, path, data, options);
-  if (method === "GET") {
+  if (cacheable) {
     pendingRequests.set(cacheKey, operation);
     operation
       .then(
@@ -38,7 +39,10 @@ async function request(method, path, data, options = {}) {
 
 async function performRequest(method, path, data, options = {}) {
   const url = `${API_BASE_URL}${path}`;
-  const { timeoutMs = 15000, ...fetchOptions } = options;
+  const { timeoutMs = 15000 } = options;
+  const fetchOptions = { ...options };
+  delete fetchOptions.timeoutMs;
+  delete fetchOptions.skipCache;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const config = {

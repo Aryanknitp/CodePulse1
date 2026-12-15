@@ -29,7 +29,10 @@ function stageList() {
   return stages.map((id) => ({ id, status: "pending" }));
 }
 
-export async function syncUser(userId, { includeProblemset = true } = {}) {
+export async function syncUser(
+  userId,
+  { includeProblemset = true, onJobCreated } = {},
+) {
   const user = await User.findById(userId);
   if (!user || !user.codeforcesVerified || !user.codeforcesHandle) return null;
 
@@ -38,6 +41,7 @@ export async function syncUser(userId, { includeProblemset = true } = {}) {
     status: "running",
     stages: stageList(),
   });
+  onJobCreated?.(job);
   const updateStage = async (id, status, error) => {
     const item = job.stages.find((s) => s.id === id);
     if (item) {
@@ -218,6 +222,11 @@ export async function syncUser(userId, { includeProblemset = true } = {}) {
     });
     return job;
   } catch (err) {
+    const activeStage = job.stages.find((stage) => stage.status === "running");
+    if (activeStage) {
+      activeStage.status = "failed";
+      activeStage.error = err.message;
+    }
     job.status = "failed";
     job.error = err.message;
     job.completedAt = new Date();

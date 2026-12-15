@@ -7,6 +7,7 @@ router.post("/connect", c.connect);
 router.post("/verify", c.verifyOwnership);
 router.get("/verification-challenge", c.verificationChallenge);
 router.post("/sync", c.sync);
+router.get("/sync/:jobId", c.syncStatus);
 router.get("/profile", c.profile);
 router.post("/disconnect", c.disconnect);
 export default router;

@@ -1,4 +1,5 @@
 import { User } from "../models/User.js";
+import { SyncJob } from "../models/SyncJob.js";
 import { AppError, asyncHandler } from "../utils/errors.js";
 import { randomCode } from "../utils/crypto.js";
 import { env } from "../config/env.js";
@@ -139,14 +140,50 @@ export const verificationChallenge = asyncHandler(async (req, res) => {
 });
 // Sync Controller
 export const sync = asyncHandler(async (req, res) => {
-  // The initial import must populate the shared problem catalog so that
-  // recommendations and daily practice can work immediately after onboarding.
-  const job = await syncUser(req.user._id, { includeProblemset: true });
+  let resolveJob;
+  const jobCreated = new Promise((resolve) => {
+    resolveJob = resolve;
+  });
+  const syncPromise = syncUser(req.user._id, {
+    includeProblemset: true,
+    onJobCreated: resolveJob,
+  });
+  syncPromise.catch((error) => {
+    console.error("[codeforces] Initial sync failed:", error.message);
+  });
+
+  const job = await Promise.race([jobCreated, syncPromise]);
+  if (!job) {
+    throw new AppError(
+      409,
+      "Connect and verify a Codeforces handle before syncing.",
+      "CF_NOT_VERIFIED",
+    );
+  }
+  res.status(202).json({
+    message: "Synchronization started.",
+    job: { id: String(job._id), status: job.status, stages: job.stages },
+  });
+});
+
+export const syncStatus = asyncHandler(async (req, res) => {
+  if (!/^[a-f\d]{24}$/i.test(req.params.jobId)) {
+    throw new AppError(404, "Sync job not found.", "SYNC_JOB_NOT_FOUND");
+  }
+  const job = await SyncJob.findOne({
+    _id: req.params.jobId,
+    userId: req.user._id,
+  }).lean();
+  if (!job) {
+    throw new AppError(404, "Sync job not found.", "SYNC_JOB_NOT_FOUND");
+  }
   res.json({
-    message: "Synchronization completed.",
-    job: job
-      ? { id: String(job._id), status: job.status, stages: job.stages }
-      : null,
+    job: {
+      id: String(job._id),
+      status: job.status,
+      stages: job.stages,
+      error: job.error,
+    },
   });
 });
 

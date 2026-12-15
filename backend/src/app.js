@@ -23,13 +23,10 @@ const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 
-// CORS Configuration (Production ke liye dynamic fallback ke saath)
-// CORS Configuration (Production ready with strict credentials checking)
-const allowedOrigin = env.frontendOrigin || "https://vercel.app";
-
 app.use(
   cors({
-    origin: allowedOrigin,
+    origin: (origin, callback) =>
+      callback(null, !origin || env.frontendOrigins.includes(origin)),
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],

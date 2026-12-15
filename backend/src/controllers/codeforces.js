@@ -38,6 +38,12 @@ export const connect = asyncHandler(async (req, res) => {
 // VerifyOwnership Controller for verification purpose
 export const verifyOwnership = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select("+cfVerificationCode");
+  if (user?.codeforcesVerified)
+    return res.json({
+      handle: user.codeforcesHandle,
+      codeforcesVerified: true,
+      alreadyVerified: true,
+    });
   if (!user?.codeforcesHandle)
     throw new AppError(
       400,

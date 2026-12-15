@@ -34,6 +34,8 @@ Email is sent only through the Brevo HTTP API. Set `BREVO_API_KEY` to an active 
 
 The service uses the public Codeforces API for `user.info`, `user.status`, `user.rating`, `problemset.problems`, and lazy contest standings. Codeforces currently documents a global API request limit of one request every two seconds, so the backend serializes calls, prioritizes handle/profile lookups ahead of bulk sync requests, and retries one transient network/server failure. Ownership challenges last 60 minutes by default; configure `CF_VERIFICATION_TTL_MINUTES` to change this.
 
+Set `FRONTEND_ORIGIN` to the allowed Vercel origin or a comma-separated list of allowed origins. The deployed defaults include both CodePulse Vercel domains.
+
 ## Verification
 
 The current frontend asks the user to add the generated verification code to a Codeforces profile field and then presses Verify Ownership. The backend checks public profile fields for the challenge before enabling synchronization.

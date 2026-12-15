@@ -34,7 +34,7 @@ services:
       - key: AI_SERVICE_TOKEN
         sync: false
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: "https://code-pulse1-ten.vercel.app"
       - key: EMAIL_FROM
         sync: false
       - key: BREVO_API_KEY

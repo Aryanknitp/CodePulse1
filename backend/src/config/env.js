@@ -18,13 +18,18 @@ for (const key of required) {
 
 // Render local production validation fallback
 const isProduction = process.env.NODE_ENV === "production";
-const frontendOrigin =
-  process.env.FRONTEND_ORIGIN || "https://code-pulse1-ten.vercel.app";
+const frontendOrigins = [
+  "https://code-pulse1-ten.vercel.app",
+  ...(process.env.FRONTEND_ORIGIN || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean),
+];
 export const env = {
   // Render injected PORT ensures absolute precedence
   port: Number(process.env.PORT),
   nodeEnv: process.env.NODE_ENV || "development",
-  frontendOrigin,
+  frontendOrigins: [...new Set(frontendOrigins)],
   mongodbUri: process.env.MONGODB_URI,
   jwtSecret: process.env.JWT_SECRET,
 

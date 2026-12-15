@@ -23,6 +23,7 @@ export default function VerifyCodeforcesPage() {
   const [syncing, setSyncing] = useState(false);
   const [syncStages, setSyncStages] = useState(null);
   const [syncError, setSyncError] = useState("");
+  const [requestError, setRequestError] = useState("");
   const [attemptsLeft, setAttemptsLeft] = useState(null);
   const [verificationCode, setVerificationCode] = useState(
     location.state?.code || "",
@@ -48,6 +49,7 @@ export default function VerifyCodeforcesPage() {
 
   const handleVerify = async () => {
     setSyncError("");
+    setRequestError("");
     setStatus(STATUS.CHECKING);
     try {
       const data = await codeforcesApi.verifyOwnership({ handle });
@@ -63,8 +65,17 @@ export default function VerifyCodeforcesPage() {
       else if (err?.status === 429) {
         if (err?.data?.code === "TOO_MANY_ATTEMPTS") setStatus(STATUS.TOO_MANY);
         else setStatus(STATUS.RATE_LIMITED);
-      } else if (err?.status === 503) setStatus(STATUS.UNAVAILABLE);
-      else setStatus(STATUS.INVALID);
+      } else if (err?.status === 503) {
+        setRequestError(err.message);
+        setStatus(STATUS.UNAVAILABLE);
+      }
+      else if (err?.status) setStatus(STATUS.INVALID);
+      else {
+        setRequestError(
+          err?.message || "The verification request failed. Please try again.",
+        );
+        setStatus(STATUS.UNAVAILABLE);
+      }
     }
   };
 
@@ -247,7 +258,9 @@ export default function VerifyCodeforcesPage() {
 
           {errorMessages[status] && (
             <p className="text-xs text-[#ef4444]" role="alert">
-              {errorMessages[status]}
+              {status === STATUS.UNAVAILABLE && requestError
+                ? requestError
+                : errorMessages[status]}
             </p>
           )}
 
@@ -274,7 +287,9 @@ export default function VerifyCodeforcesPage() {
               loading={status === STATUS.CHECKING}
               className="flex-1"
             >
-              Verify Ownership
+              {status === STATUS.CHECKING
+                ? "Checking profile…"
+                : "Verify Ownership"}
             </Button>
           </div>
         </div>

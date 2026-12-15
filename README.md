@@ -125,11 +125,7 @@ CODEFORCES_API_URL=https://codeforces.com/api
 AI_SERVICE_URL=http://127.0.0.1:8000
 AI_SERVICE_TOKEN=change-me
 
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=
-SMTP_PASS=
+BREVO_API_KEY=
 EMAIL_FROM="CodePulse <no-reply@example.com>"
 
 PASSWORD_RESET_URL=http://localhost:3000/reset-password
@@ -144,7 +140,7 @@ GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.6-flash
 ```
 
-For real email verification, configure SMTP.
+For real email verification and password resets, configure a Brevo API key and a sender verified in Brevo.
 
 For real AI generation, configure `GEMINI_API_KEY` from Google AI Studio.
 

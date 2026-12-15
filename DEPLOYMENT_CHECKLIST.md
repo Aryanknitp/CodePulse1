@@ -146,9 +146,9 @@
 
 ### Email (if used) ✅
 
-- [ ] Configure SMTP settings for password reset
-- [ ] Test email sending
-- [ ] Set up email templates
+- [ ] Configure `BREVO_API_KEY` and a Brevo-verified `EMAIL_FROM` on the backend
+- [ ] Test OTP and password-reset delivery in Brevo's transactional email logs
+- [ ] Authenticate the sender domain with SPF/DKIM
 
 ### Monitoring ✅
 

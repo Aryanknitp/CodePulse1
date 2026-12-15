@@ -28,13 +28,7 @@ After a successful Codeforces verification, the initial sync imports profile, su
 
 ## Email
 
-Configure at least one real email provider for OTP and password-reset delivery:
-
-- **SMTP:** Set `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS`. Use port `587` with `SMTP_SECURE=false` (STARTTLS), or port `465` with `SMTP_SECURE=true`. `EMAIL_FROM` must be accepted by your provider; if omitted, the authenticated SMTP user is used.
-- **Resend:** Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. The sender address/domain must be verified with Resend. The restricted onboarding sender is not used.
-- **Brevo:** Set `BREVO_API_KEY` and `EMAIL_FROM`; the sender address/domain must be verified with Brevo.
-
-On Render, prefer Brevo or Resend's HTTP API; outbound SMTP may be blocked. Configure one provider at a time while diagnosing delivery. The backend reports success only after a provider accepts the request, and Render logs identify the provider and its message ID when available. Acceptance does not guarantee inbox placement; check that provider's delivery/activity logs, sender-domain authentication (SPF/DKIM), and the recipient's spam folder.
+Email is sent only through the Brevo HTTP API. Set `BREVO_API_KEY` to an active Brevo API key and `EMAIL_FROM` to a sender address verified in Brevo. SMTP and Resend are not used. The backend reports success only after Brevo accepts the request; acceptance does not guarantee inbox placement. Check Brevo's transactional email logs and authenticate your sender domain with SPF/DKIM.
 
 ## Codeforces
 

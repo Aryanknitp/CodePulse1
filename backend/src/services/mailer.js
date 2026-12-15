@@ -1,20 +1,5 @@
-import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 import { AppError } from "../utils/errors.js";
-
-let transporter = null;
-if (env.smtp.host && env.smtp.user && env.smtp.pass) {
-  transporter = nodemailer.createTransport({
-    host: env.smtp.host,
-    port: Number(env.smtp.port) || 2525,
-    secure: Boolean(env.smtp.secure),
-    auth: { user: env.smtp.user, pass: env.smtp.pass },
-    dnsTimeout: 10000,
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-  });
-}
 
 function parseSender(sender) {
   const formattedSender = String(sender || "").match(
@@ -38,141 +23,84 @@ function reportProviderAcceptance(provider, messageId) {
 }
 
 async function sendMail({ to, subject, text, html }) {
-  const providerErrors = [];
-
-  // 1. Primary: Brevo HTTP API (bypasses Render SMTP port blocks)
-  const brevoApiKey = env.brevoApiKey;
-  if (brevoApiKey) {
-    try {
-      const sender = parseSender(env.smtp.from || env.smtp.user);
-      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-        method: "POST",
-        headers: {
-          accept: "application/json",
-          "api-key": brevoApiKey,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          sender,
-          to: [{ email: to }],
-          subject,
-          textContent: text,
-          htmlContent: html,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (response.ok) {
-        let result = {};
-        try {
-          result = await response.json();
-        } catch {
-          // A successful HTTP status still means Brevo accepted the request.
-        }
-        return reportProviderAcceptance("brevo-api", result?.messageId);
-      }
-
-      const providerMessage = (await response.text()).slice(0, 300);
-      const failure = `Brevo returned HTTP ${response.status}: ${providerMessage}`;
-      providerErrors.push(failure);
-      console.warn(`[mailer] ${failure}; trying next provider.`);
-    } catch (error) {
-      const failure = error.code || error.message;
-      providerErrors.push(`Brevo: ${failure}`);
-      console.warn(
-        `[mailer] Brevo request failed (${failure}); trying next provider.`,
-      );
-    }
-  }
-
-  // 2. Secondary: Resend API
-  if (env.resendApiKey && !env.resendFrom) {
-    providerErrors.push(
-      "RESEND_FROM_EMAIL is required when RESEND_API_KEY is set.",
-    );
-    console.warn(`[mailer] ${providerErrors[providerErrors.length - 1]}`);
-  } else if (env.resendApiKey) {
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${env.resendApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: env.resendFrom,
-          to: [to],
-          subject,
-          text,
-          html,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (response.ok) {
-        let result = {};
-        try {
-          result = await response.json();
-        } catch {
-          // A successful HTTP status still means Resend accepted the request.
-        }
-        return reportProviderAcceptance("resend", result?.id);
-      }
-
-      const providerMessage = (await response.text()).slice(0, 300);
-      const failure = `Resend returned HTTP ${response.status}: ${providerMessage}`;
-      providerErrors.push(failure);
-      console.warn(`[mailer] ${failure}; trying SMTP fallback.`);
-    } catch (error) {
-      const failure = error.code || error.message;
-      providerErrors.push(`Resend: ${failure}`);
-      console.warn(
-        `[mailer] Resend request failed (${failure}); trying SMTP fallback.`,
-      );
-    }
-  }
-
-  // 3. Fallback: Nodemailer SMTP Transporter
-  if (!transporter) {
+  if (!env.brevoApiKey) {
     throw new AppError(
       503,
-      providerErrors.length > 0
-        ? "Email delivery is unavailable. Check the email provider configuration."
-        : "Email delivery is not configured.",
+      "Brevo email is not configured. Set BREVO_API_KEY in the backend environment.",
       "EMAIL_DELIVERY_FAILED",
-      { providers: providerErrors },
+      { provider: "brevo", reason: "missing_api_key" },
     );
   }
 
-  let smtpResult;
+  let sender;
   try {
-    smtpResult = await transporter.sendMail({
-      from: env.smtp.from || env.smtp.user,
-      to,
-      subject,
-      text,
-      html,
-    });
-  } catch (error) {
-    const isAuthError = error.code === "EAUTH" || error.responseCode === 535;
+    sender = parseSender(env.emailFrom);
+  } catch {
     throw new AppError(
       503,
-      isAuthError
-        ? "SMTP authentication failed. Check SMTP_USER and SMTP_PASS."
-        : "Email delivery failed. Check the SMTP configuration.",
+      "Brevo email is not configured correctly. Set EMAIL_FROM to a valid sender verified in Brevo.",
       "EMAIL_DELIVERY_FAILED",
       {
-        providers: providerErrors,
-        smtp: {
-          providerCode: error.code,
-          responseCode: error.responseCode,
-          message: error.message,
-        },
+        provider: "brevo",
+        reason: "invalid_sender",
       },
     );
   }
 
-  return reportProviderAcceptance("smtp", smtpResult.messageId);
+  let response;
+  try {
+    response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "api-key": env.brevoApiKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    console.error("[mailer] Brevo API request failed.", {
+      code: error.code,
+      message: error.message,
+    });
+    throw new AppError(
+      503,
+      "Could not connect to Brevo. Check the Render service logs and try again.",
+      "EMAIL_DELIVERY_FAILED",
+      { provider: "brevo", reason: error.code || "request_failed" },
+    );
+  }
+
+  if (!response.ok) {
+    const providerMessage = (await response.text()).slice(0, 300);
+    console.error("[mailer] Brevo rejected the email request.", {
+      status: response.status,
+      response: providerMessage,
+    });
+    throw new AppError(
+      503,
+      response.status === 401
+        ? "Brevo rejected BREVO_API_KEY. Replace it with a valid active Brevo API key in Render."
+        : "Brevo rejected the email request. Check the sender and Brevo account configuration.",
+      "EMAIL_DELIVERY_FAILED",
+      { provider: "brevo", status: response.status },
+    );
+  }
+
+  let result = {};
+  try {
+    result = await response.json();
+  } catch {
+    // Brevo's successful HTTP status confirms it accepted the request.
+  }
+  return reportProviderAcceptance("brevo-api", result?.messageId);
 }
 
 export async function sendEmailOtp(email, otp) {

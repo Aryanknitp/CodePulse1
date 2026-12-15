@@ -203,7 +203,7 @@ export default function VerifyCodeforcesPage() {
 
   const errorMessages = {
     [STATUS.INVALID]:
-      "Code not found yet. Put the exact code in your Codeforces profile's First name field, save the profile, then retry. Profile updates may take a short time to appear.",
+      "The code is not visible in Codeforces' public profile data yet. Save it in First name or a public VK ID/OpenID field, then retry. Use First name if your social-service field is not exposed by the API.",
     [STATUS.EXPIRED]:
       "Verification code expired. Please go back and start again.",
     [STATUS.TOO_MANY]:
@@ -232,8 +232,10 @@ export default function VerifyCodeforcesPage() {
             <ol className="text-xs text-[#9ca3c4] space-y-2 list-decimal pl-4">
               <li>Go to your Codeforces profile settings</li>
               <li>
-                Add the verification code below to your{" "}
-                <strong className="text-[#e8eaf0]">First name</strong> field
+                Add the code below to your{" "}
+                <strong className="text-[#e8eaf0]">First name</strong> field.
+                Public VK ID/OpenID fields are also checked when Codeforces
+                exposes them through its API.
               </li>
               <li>Save your profile</li>
               <li>

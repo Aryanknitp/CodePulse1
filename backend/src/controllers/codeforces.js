@@ -3,6 +3,7 @@ import { AppError, asyncHandler } from "../utils/errors.js";
 import { randomCode } from "../utils/crypto.js";
 import { env } from "../config/env.js";
 import { getUserInfo } from "../services/codeforces.js";
+import { profileContainsVerificationCode } from "../services/codeforcesVerification.js";
 import { syncUser } from "../services/sync.js";
 
 // Connection Controller for CodeForces
@@ -78,61 +79,9 @@ export const verifyOwnership = asyncHandler(async (req, res) => {
     );
   }
 
-  // The challenge is intentionally NOT accepted from the client. The backend
-  // verifies it against the public Codeforces profile, proving control.
-  // Codeforces may return values across multiple editable fields and with minor
-  // formatting differences, so we compare both the human-readable text and a
-  // compact alphanumeric version to avoid false rejects for valid profiles.
-  const normalizeText = (value) =>
-    String(value || "")
-      .trim()
-      .toLowerCase()
-      .replace(/[_\s-]+/g, " ")
-      .replace(/\s+/g, " ");
-
-  const compactText = (value) =>
-    String(value || "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-
-  const profileFields = [
-    info?.firstName,
-    info?.lastName,
-    info?.country,
-    info?.city,
-    info?.organization,
-    info?.handle,
-  ];
-
-  const publicText = profileFields
-    .filter((value) => typeof value === "string" && value.trim())
-    .map((value) => normalizeText(value))
-    .join(" ");
-
-  const codeCandidates = new Set(
-    [
-      normalizeText(user.cfVerificationCode),
-      normalizeText(user.cfVerificationCode).replace(/\s+/g, ""),
-      normalizeText(user.cfVerificationCode).replace(/-/g, ""),
-      normalizeText(user.cfVerificationCode)
-        .replace(/\s+/g, "-")
-        .replace(/-+/g, "-"),
-      compactText(user.cfVerificationCode),
-      compactText(normalizeText(user.cfVerificationCode)),
-    ].filter(Boolean),
-  );
-
-  const publicCompact = compactText(publicText);
-  const valid = [...codeCandidates].some((candidate) => {
-    const lowered = String(candidate).toLowerCase();
-    if (!lowered) return false;
-    const compactCandidate = compactText(lowered);
-    return (
-      publicText.includes(lowered) ||
-      publicText.includes(lowered.replace(/-/g, " ")) ||
-      publicCompact.includes(compactCandidate)
-    );
-  });
+  // The challenge is checked against Codeforces' public user.info fields,
+  // including the VK/OpenID fields exposed for social-service profiles.
+  const valid = profileContainsVerificationCode(user.cfVerificationCode, info);
 
   if (!valid) {
     await user.save();

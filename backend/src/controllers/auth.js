@@ -25,6 +25,7 @@ async function sendVerificationEmail(email, otp) {
   } catch (error) {
     console.error("[auth] Verification email delivery failed:", {
       code: error.code,
+      message: error.message,
       details: error.details,
     });
     throw new AppError(

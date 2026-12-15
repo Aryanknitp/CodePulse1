@@ -162,9 +162,12 @@ async function sendMail({ to, subject, text, html }) {
         : "Email delivery failed. Check the SMTP configuration.",
       "EMAIL_DELIVERY_FAILED",
       {
-        providerCode: error.code,
-        responseCode: error.responseCode,
-        message: error.message,
+        providers: providerErrors,
+        smtp: {
+          providerCode: error.code,
+          responseCode: error.responseCode,
+          message: error.message,
+        },
       },
     );
   }

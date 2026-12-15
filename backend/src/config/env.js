@@ -41,15 +41,15 @@ export const env = {
   aiServiceToken: process.env.AI_SERVICE_TOKEN,
   smtp: {
     host: process.env.SMTP_HOST || "",
-    port: Number(process.env.SMTP_PORT || 465),
+    port: Number(process.env.SMTP_PORT || 587),
     secure: String(process.env.SMTP_SECURE || "false") === "true",
     user: process.env.SMTP_USER || "",
     pass: process.env.SMTP_PASS || "",
-    from: process.env.EMAIL_FROM || "CodePulse <no-reply@example.com>",
+    from: process.env.EMAIL_FROM || "",
   },
+  brevoApiKey: process.env.BREVO_API_KEY || "",
   resendApiKey: process.env.RESEND_API_KEY,
-  resendFrom:
-    process.env.RESEND_FROM_EMAIL || "CodePulse <onboarding@resend.dev>",
+  resendFrom: process.env.RESEND_FROM_EMAIL || "",
   passwordResetUrl:
     process.env.PASSWORD_RESET_URL ||
     "https://code-pulse1-sy6d.vercel.app/reset-password",

@@ -14,12 +14,18 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function sendVerificationEmail(email, otp) {
   try {
-    await sendEmailOtp(email, otp);
+    const result = await sendEmailOtp(email, otp);
+    if (!result.accepted) {
+      throw new AppError(
+        503,
+        "We could not confirm the verification email was accepted. Please try again shortly.",
+        "EMAIL_DELIVERY_FAILED",
+      );
+    }
   } catch (error) {
-    console.log("error message ", error.message);
     console.error("[auth] Verification email delivery failed:", {
       code: error.code,
-      message: error.message,
+      details: error.details,
     });
     throw new AppError(
       503,
@@ -148,8 +154,8 @@ export const resendOtp = asyncHandler(async (req, res) => {
   );
   user.emailVerificationAttempts = 0;
   user.emailOtpLastSentAt = new Date();
-  await user.save();
   await sendVerificationEmail(user.email, otp);
+  await user.save();
   res.json({ message: "Verification code sent." });
 });
 

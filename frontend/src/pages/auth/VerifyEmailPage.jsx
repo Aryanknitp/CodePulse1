@@ -87,7 +87,7 @@ export default function VerifyEmailPage() {
             </svg>
           </div>
           <h1 className="text-xl font-bold text-[#e8eaf0]">Verify your email</h1>
-          {email && <p className="text-sm text-[#6b7280] mt-1">Code sent to <span className="text-[#9ca3c4]">{email}</span></p>}
+          {email && <p className="text-sm text-[#6b7280] mt-1">Verification email requested for <span className="text-[#9ca3c4]">{email}</span>. Check your inbox and spam folder.</p>}
         </div>
 
         <div className="bg-[#111218] border border-[#1e2030] rounded-xl p-6">

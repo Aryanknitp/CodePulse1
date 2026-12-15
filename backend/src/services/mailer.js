@@ -16,14 +16,36 @@ if (env.smtp.host && env.smtp.user && env.smtp.pass) {
   });
 }
 
+function parseSender(sender) {
+  const formattedSender = String(sender || "").match(
+    /^\s*(.*?)\s*<([^<>]+)>\s*$/,
+  );
+  const email = (formattedSender ? formattedSender[2] : sender || "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("EMAIL_FROM must contain a valid sender email address.");
+  }
+
+  const name = formattedSender?.[1]?.replace(/^["']|["']$/g, "").trim();
+  return { name: name || "CodePulse", email };
+}
+
+function reportProviderAcceptance(provider, messageId) {
+  console.info("[mailer] Email provider accepted the message.", {
+    provider,
+    messageId: messageId || undefined,
+  });
+  return { accepted: true, mode: provider, messageId };
+}
+
 async function sendMail({ to, subject, text, html }) {
   const providerErrors = [];
 
   // 1. Primary: Brevo HTTP API (bypasses Render SMTP port blocks)
-  const brevoApiKey = env.brevoApiKey || process.env.BREVO_API_KEY;
+  const brevoApiKey = env.brevoApiKey;
   if (brevoApiKey) {
     try {
-      const response = await fetch("https://brevo.com", {
+      const sender = parseSender(env.smtp.from || env.smtp.user);
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -31,10 +53,7 @@ async function sendMail({ to, subject, text, html }) {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          sender: {
-            name: "CodePulse",
-            email: env.smtp.from || process.env.EMAIL_FROM || "aryankrbjunitp@gmail.com",
-          },
+          sender,
           to: [{ email: to }],
           subject,
           textContent: text,
@@ -43,7 +62,15 @@ async function sendMail({ to, subject, text, html }) {
         signal: AbortSignal.timeout(10000),
       });
 
-      if (response.ok) return { delivered: true, mode: "brevo-api" };
+      if (response.ok) {
+        let result = {};
+        try {
+          result = await response.json();
+        } catch {
+          // A successful HTTP status still means Brevo accepted the request.
+        }
+        return reportProviderAcceptance("brevo-api", result?.messageId);
+      }
 
       const providerMessage = (await response.text()).slice(0, 300);
       const failure = `Brevo returned HTTP ${response.status}: ${providerMessage}`;
@@ -52,12 +79,19 @@ async function sendMail({ to, subject, text, html }) {
     } catch (error) {
       const failure = error.code || error.message;
       providerErrors.push(`Brevo: ${failure}`);
-      console.warn(`[mailer] Brevo request failed (${failure}); trying next provider.`);
+      console.warn(
+        `[mailer] Brevo request failed (${failure}); trying next provider.`,
+      );
     }
   }
 
   // 2. Secondary: Resend API
-  if (env.resendApiKey) {
+  if (env.resendApiKey && !env.resendFrom) {
+    providerErrors.push(
+      "RESEND_FROM_EMAIL is required when RESEND_API_KEY is set.",
+    );
+    console.warn(`[mailer] ${providerErrors[providerErrors.length - 1]}`);
+  } else if (env.resendApiKey) {
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -75,7 +109,15 @@ async function sendMail({ to, subject, text, html }) {
         signal: AbortSignal.timeout(10000),
       });
 
-      if (response.ok) return { delivered: true, mode: "resend" };
+      if (response.ok) {
+        let result = {};
+        try {
+          result = await response.json();
+        } catch {
+          // A successful HTTP status still means Resend accepted the request.
+        }
+        return reportProviderAcceptance("resend", result?.id);
+      }
 
       const providerMessage = (await response.text()).slice(0, 300);
       const failure = `Resend returned HTTP ${response.status}: ${providerMessage}`;
@@ -92,25 +134,20 @@ async function sendMail({ to, subject, text, html }) {
 
   // 3. Fallback: Nodemailer SMTP Transporter
   if (!transporter) {
-    if (env.nodeEnv === "production") {
-      throw new AppError(
-        503,
-        providerErrors.length > 0
-          ? "Email delivery is unavailable. Check BREVO_API_KEY, RESEND_API_KEY, or SMTP settings."
-          : "Email delivery is not configured.",
-        "EMAIL_DELIVERY_FAILED",
-        { providers: providerErrors },
-      );
-    }
-    console.warn(
-      `[mailer] No email provider configured. Would send "${subject}" to ${to}.`,
+    throw new AppError(
+      503,
+      providerErrors.length > 0
+        ? "Email delivery is unavailable. Check the email provider configuration."
+        : "Email delivery is not configured.",
+      "EMAIL_DELIVERY_FAILED",
+      { providers: providerErrors },
     );
-    return { delivered: false, mode: "development" };
   }
 
+  let smtpResult;
   try {
-    await transporter.sendMail({
-      from: env.smtp.from,
+    smtpResult = await transporter.sendMail({
+      from: env.smtp.from || env.smtp.user,
       to,
       subject,
       text,
@@ -124,11 +161,15 @@ async function sendMail({ to, subject, text, html }) {
         ? "SMTP authentication failed. Check SMTP_USER and SMTP_PASS."
         : "Email delivery failed. Check the SMTP configuration.",
       "EMAIL_DELIVERY_FAILED",
-      { providerCode: error.code, responseCode: error.responseCode, message: error.message },
+      {
+        providerCode: error.code,
+        responseCode: error.responseCode,
+        message: error.message,
+      },
     );
   }
 
-  return { delivered: true, mode: "smtp" };
+  return reportProviderAcceptance("smtp", smtpResult.messageId);
 }
 
 export async function sendEmailOtp(email, otp) {

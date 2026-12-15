@@ -56,6 +56,8 @@ export default function VerifyCodeforcesPage() {
       setSyncing(true);
       await startSync();
     } catch (err) {
+      if (err?.data?.details?.attemptsLeft !== undefined)
+        setAttemptsLeft(err.data.details.attemptsLeft);
       if (err?.status === 400) setStatus(STATUS.INVALID);
       else if (err?.status === 410) setStatus(STATUS.EXPIRED);
       else if (err?.status === 429) {
@@ -190,7 +192,7 @@ export default function VerifyCodeforcesPage() {
 
   const errorMessages = {
     [STATUS.INVALID]:
-      "Verification failed. Make sure you added the code correctly to your Codeforces profile.",
+      "Code not found yet. Put the exact code in your Codeforces profile's First name field, save the profile, then retry. Profile updates may take a short time to appear.",
     [STATUS.EXPIRED]:
       "Verification code expired. Please go back and start again.",
     [STATUS.TOO_MANY]:
@@ -240,7 +242,7 @@ export default function VerifyCodeforcesPage() {
           </div>
 
           <p className="text-xs text-[#6b7280]">
-            Code expires in 20 minutes. You have limited attempts.
+            Code expires in 60 minutes. You have limited attempts.
           </p>
 
           {errorMessages[status] && (

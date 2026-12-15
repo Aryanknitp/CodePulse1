@@ -24,7 +24,8 @@ export default function ConnectCodeforcesPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateHandle(handle)) {
+    const normalizedHandle = handle.trim();
+    if (!validateHandle(normalizedHandle)) {
       setError(
         "Handle must be 3–24 alphanumeric characters, dashes, dots, or underscores.",
       );
@@ -33,7 +34,9 @@ export default function ConnectCodeforcesPage() {
     setError("");
     setStatus(STATUS.CHECKING);
     try {
-      const data = await codeforcesApi.connectHandle({ handle });
+      const data = await codeforcesApi.connectHandle({
+        handle: normalizedHandle,
+      });
       setStatus(STATUS.VALID);
       navigate(ROUTES.VERIFY_CODEFORCES, {
         state: {
@@ -127,8 +130,16 @@ export default function ConnectCodeforcesPage() {
               loading={status === STATUS.CHECKING}
               className="w-full"
             >
-              Verify Handle
+              {status === STATUS.CHECKING
+                ? "Checking Codeforces…"
+                : "Verify Handle"}
             </Button>
+            {status === STATUS.CHECKING && (
+              <p className="text-xs text-[#6b7280] text-center" role="status">
+                Looking up your handle on Codeforces. This usually takes a few
+                seconds.
+              </p>
+            )}
           </form>
 
           <div className="mt-6 border-t border-[#1e2030] pt-4">

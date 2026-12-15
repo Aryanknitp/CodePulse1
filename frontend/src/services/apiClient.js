@@ -38,14 +38,15 @@ async function request(method, path, data, options = {}) {
 
 async function performRequest(method, path, data, options = {}) {
   const url = `${API_BASE_URL}${path}`;
+  const { timeoutMs = 15000, ...fetchOptions } = options;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const config = {
     method,
     headers: { ...DEFAULT_HEADERS, ...options.headers },
     credentials: "include",
     signal: controller.signal,
-    ...options,
+    ...fetchOptions,
   };
   if (data !== undefined) {
     config.body = JSON.stringify(data);

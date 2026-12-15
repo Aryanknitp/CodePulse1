@@ -47,7 +47,7 @@ export const env = {
   emailOtpTtlMinutes: Number(process.env.EMAIL_OTP_TTL_MINUTES || 5),
   emailOtpResendSeconds: Number(process.env.EMAIL_OTP_RESEND_SECONDS || 60),
   cfVerificationTtlMinutes: Number(
-    process.env.CF_VERIFICATION_TTL_MINUTES || 20,
+    process.env.CF_VERIFICATION_TTL_MINUTES || 60,
   ),
   cfVerificationMaxAttempts: Number(
     process.env.CF_VERIFICATION_MAX_ATTEMPTS || 5,

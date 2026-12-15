@@ -1,7 +1,8 @@
 import { apiClient } from "./apiClient.js";
 
 export const codeforcesApi = {
-  connectHandle: (data) => apiClient.post("/api/v1/codeforces/connect", data),
+  connectHandle: (data) =>
+    apiClient.post("/api/v1/codeforces/connect", data, { timeoutMs: 35000 }),
   verifyOwnership: (data) => apiClient.post("/api/v1/codeforces/verify", data),
   getVerificationChallenge: () =>
     apiClient.get("/api/v1/codeforces/verification-challenge"),

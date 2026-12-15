@@ -32,7 +32,7 @@ Email is sent only through the Brevo HTTP API. Set `BREVO_API_KEY` to an active 
 
 ## Codeforces
 
-The service uses the public Codeforces API for `user.info`, `user.status`, `user.rating`, `problemset.problems`, and lazy contest standings. Codeforces currently documents a global API request limit of one request every two seconds, so the backend serializes Codeforces calls through a throttled request queue.
+The service uses the public Codeforces API for `user.info`, `user.status`, `user.rating`, `problemset.problems`, and lazy contest standings. Codeforces currently documents a global API request limit of one request every two seconds, so the backend serializes calls, prioritizes handle/profile lookups ahead of bulk sync requests, and retries one transient network/server failure. Ownership challenges last 60 minutes by default; configure `CF_VERIFICATION_TTL_MINUTES` to change this.
 
 ## Verification
 

@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
 
+// Not Found Calling here
 export function notFound(req, res) {
   res.status(404).json({ message: "Route not found.", code: "NOT_FOUND" });
 }

@@ -28,6 +28,8 @@ export async function optionalAuth(req, res, next) {
   }
 }
 
+
+// function to call Auth functions
 async function getAuthenticatedUser(req) {
   const token = req.cookies?.[env.cookieName];
   if (!token) return null;

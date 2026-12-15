@@ -6,7 +6,7 @@ const UserSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      unique: true, // 👈 This line ALREADY handles the unique index perfectly!
+      unique: true, //  unique index
       lowercase: true,
       trim: true,
       // index: true,

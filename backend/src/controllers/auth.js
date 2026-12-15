@@ -30,8 +30,10 @@ async function sendVerificationEmail(email, otp) {
     });
     throw new AppError(
       503,
-      "We could not send the verification email. Please try again shortly.",
+      error.message ||
+        "We could not send the verification email. Please try again shortly.",
       "EMAIL_DELIVERY_FAILED",
+      error.details,
     );
   }
 }

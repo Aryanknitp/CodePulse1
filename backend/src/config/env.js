@@ -40,7 +40,7 @@ export const env = {
   aiServiceUrl: process.env.AI_SERVICE_URL || "http://127.0.0.1:8000",
   aiServiceToken: process.env.AI_SERVICE_TOKEN,
   emailFrom: process.env.EMAIL_FROM || "",
-  brevoApiKey: process.env.BREVO_API_KEY || "",
+  brevoApiKey: process.env.BREVO_API_KEY?.trim() || "",
   passwordResetUrl:
     process.env.PASSWORD_RESET_URL ||
     "https://code-pulse1-ten.vercel.app/reset-password",
